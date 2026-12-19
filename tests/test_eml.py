@@ -580,6 +580,18 @@ def build_with(attachments: list[FakeAttachment], *, html: str | None = None) ->
     return msg
 
 
+@pytest.mark.parametrize("tag", ["multipart/mixed", "Multipart/Related; boundary=example"])
+def test_a_multipart_tag_on_a_byte_attachment_preserves_the_file(tag: str) -> None:
+    payload = b"stored bytes\x00\xff"
+    attachment = FakeAttachment(AttachMethod.BY_VALUE, data=payload, mime_tag=tag, long_filename="mail.bin")
+    built = build_with([attachment])
+    (part,) = list(built.iter_attachments())
+    assert part.get_content_type() == "application/octet-stream"
+    assert part.get_filename() == "mail.bin"
+    assert part.get_payload(decode=True) == payload
+    assert b"mail.bin" in built.as_bytes(policy=POLICY)
+
+
 def test_an_inline_image_the_html_references_becomes_a_related_part() -> None:
     png = b"\x89PNG\r\n\x1a\nnot really"
     built = build_with(
