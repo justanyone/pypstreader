@@ -40,10 +40,10 @@ on a body written to contain the line — is that **no body line can be
 mistaken for a record separator**, so the message count survives the round
 trip whatever a consumer does with the `>`.
 
-**Line endings.** An `.eml` from `pypstreader.eml` uses RFC 5322's CRLF. An mbox
-record uses LF, which is what the format has meant since it was a Unix
-mailbox and what `mailbox.mbox` re-reads without surprises; `MBOX_POLICY` is
-`pypstreader.eml.POLICY` with that one change.
+**Line endings.** An `.eml` from `pypstreader.eml` uses RFC 5322's CRLF.
+`MBOX_POLICY` serializes the record with LF. When writing it to disk,
+`mailbox.mbox` uses the platform line separator (LF on Unix, CRLF on
+Windows) and reverses that translation when reading the mailbox.
 
 Spec: RFC 4155 (the MIME application/mbox registration, and the only written
       definition of the format), RFC 5322 § 2.1 for the records themselves.

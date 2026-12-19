@@ -7,3 +7,6 @@
 # Authored EML fixture sources keep their CRLF line endings: the PST generated
 # from them (scripts/make_fixture.py) must regenerate byte-for-byte.
 *.eml -text
+
+# Bash scripts must also run from Windows checkouts.
+*.sh text eol=lf
