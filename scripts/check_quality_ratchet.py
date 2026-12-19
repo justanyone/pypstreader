@@ -72,7 +72,7 @@ def _count(result: subprocess.CompletedProcess[str]) -> int:
 def _read_baseline() -> int:
     if not BASELINE_FILE.exists():
         return 0
-    for line in BASELINE_FILE.read_text().splitlines():
+    for line in BASELINE_FILE.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if line and not line.startswith("#"):
             return int(line)

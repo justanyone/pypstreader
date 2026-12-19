@@ -17,12 +17,14 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
 import subprocess
 
 import pytest
 
 from tests.conftest import REFERENCE, REPO
 
+BASH = shutil.which("bash") or "bash"
 SCRIPT = REPO / "scripts" / "nightly_oracle_local.sh"
 WORKFLOW = REPO / ".github" / "workflows" / "nightly-oracle.yml"
 
@@ -36,12 +38,12 @@ def test_script_exists_and_is_executable() -> None:
 
 
 def test_script_parses() -> None:
-    proc = subprocess.run(["bash", "-n", str(SCRIPT)], capture_output=True, text=True, check=False)
+    proc = subprocess.run([BASH, "-n", SCRIPT.as_posix()], capture_output=True, text=True, check=False)
     assert proc.returncode == 0, proc.stderr
 
 
 def test_script_declares_the_steps_the_workflow_calls() -> None:
-    match = re.search(r"^STEPS=\(([^)]*)\)", SCRIPT.read_text(), re.MULTILINE)
+    match = re.search(r"^STEPS=\(([^)]*)\)", SCRIPT.read_text(encoding="utf-8"), re.MULTILINE)
     assert match, "the script has no STEPS=(...) line"
     assert match.group(1).split() == STEPS
 
@@ -49,7 +51,7 @@ def test_script_declares_the_steps_the_workflow_calls() -> None:
 def test_unknown_step_is_refused() -> None:
     """A typo in a workflow step must fail the job, not silently pass."""
     proc = subprocess.run(
-        [str(SCRIPT), "no-such-step"],
+        [BASH, SCRIPT.as_posix(), "no-such-step"],
         capture_output=True,
         text=True,
         check=False,
@@ -61,7 +63,7 @@ def test_unknown_step_is_refused() -> None:
 
 
 def test_workflow_calls_the_script_for_every_step() -> None:
-    text = WORKFLOW.read_text()
+    text = WORKFLOW.read_text(encoding="utf-8")
     for step in STEPS:
         assert f"scripts/nightly_oracle_local.sh {step}\n" in text, f"workflow has no step calling `{step}`"
     # And, in that order: the checks must come after the build.
@@ -70,7 +72,7 @@ def test_workflow_calls_the_script_for_every_step() -> None:
 
 
 def test_workflow_is_scheduled_and_cache_is_keyed_on_the_pin() -> None:
-    text = WORKFLOW.read_text()
+    text = WORKFLOW.read_text(encoding="utf-8")
     assert "schedule:" in text and "cron:" in text
     assert "workflow_dispatch:" in text
     assert "hashFiles('docs/UPSTREAM.txt')" in text, "the oracle cache must be invalidated by a pin change"
@@ -94,7 +96,7 @@ def test_python_half_runs_green_with_rust_skipped() -> None:
     if not REFERENCE.is_dir():
         pytest.skip("reference/outlook-pst-rs absent — run scripts/get_rust_source.sh")
     proc = subprocess.run(
-        [str(SCRIPT)],
+        [BASH, SCRIPT.as_posix()],
         capture_output=True,
         text=True,
         check=False,

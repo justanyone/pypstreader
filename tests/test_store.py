@@ -210,7 +210,7 @@ def test_a_path_that_is_not_a_file_raises_oserror(tmp_path: Path) -> None:
     """
     with pytest.raises(FileNotFoundError):
         Store.open(tmp_path / "no-such-file.pst")
-    with pytest.raises(IsADirectoryError):
+    with pytest.raises(PermissionError if os.name == "nt" else IsADirectoryError):
         Store.open(tmp_path)
     with pytest.raises(FileNotFoundError):
         pypstreader.open(tmp_path / "no-such-file.pst")

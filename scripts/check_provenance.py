@@ -38,7 +38,7 @@ EXEMPT = {"__init__.py"}
 def pinned_revision() -> str | None:
     if not PIN_FILE.exists():
         return None
-    match = re.search(r"^REV=([0-9a-f]{40})$", PIN_FILE.read_text(), re.MULTILINE)
+    match = re.search(r"^REV=([0-9a-f]{40})$", PIN_FILE.read_text(encoding="utf-8"), re.MULTILINE)
     return match.group(1) if match else None
 
 
@@ -57,7 +57,7 @@ def main() -> int:
         checked += 1
         rel = path.relative_to(REPO)
         try:
-            doc = ast.get_docstring(ast.parse(path.read_text())) or ""
+            doc = ast.get_docstring(ast.parse(path.read_text(encoding="utf-8"))) or ""
         except SyntaxError as exc:
             problems.append(f"{rel}: does not parse ({exc})")
             continue

@@ -16,6 +16,7 @@ from __future__ import annotations
 import email.parser
 import email.policy
 import mailbox
+import os
 import re
 import time
 from pathlib import Path
@@ -115,8 +116,10 @@ def test_the_from_line_is_the_sender_and_the_submit_time(tmp_path: Path) -> None
     with Store.open(_path(SYNTH)) as store:
         export_mbox(store.root_folder, tmp_path)
     raw = next(p for p in tmp_path.glob("*.mbox") if p.stat().st_size).read_bytes()
-    assert raw.startswith(b"From devin@example.test Mon Jan  5 12:00:00 2026\n")
-    assert re.match(rb"From \S+ [A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4}\n", raw)
+    # mailbox.mbox writes the platform line separator on disk.
+    eol = os.linesep.encode("ascii")
+    assert raw.startswith(b"From devin@example.test Mon Jan  5 12:00:00 2026" + eol)
+    assert re.match(rb"From \S+ [A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4}" + eol, raw)
 
 
 def test_a_message_with_no_address_gets_mailer_daemon(tmp_path: Path) -> None:
@@ -144,7 +147,7 @@ def test_a_message_with_no_time_gets_the_epoch_not_the_clock(tmp_path: Path) -> 
     with Store.open(_path(SYNTH)) as store, mock.patch.object(Message, "client_submit_time", none), mock.patch.object(Message, "delivery_time", none):
         export_mbox(store.root_folder, tmp_path)
     raw = next(p for p in tmp_path.glob("*.mbox") if p.stat().st_size).read_bytes()
-    assert raw.startswith(b"From devin@example.test Thu Jan  1 00:00:00 1970\n")
+    assert raw.startswith(b"From devin@example.test Thu Jan  1 00:00:00 1970" + os.linesep.encode("ascii"))
 
 
 # --- every store ------------------------------------------------------------------
@@ -213,7 +216,8 @@ def test_a_body_line_that_begins_with_from_survives_the_round_trip(tmp_path: Pat
     path = next(p for p in tmp_path.glob("*.mbox") if p.stat().st_size)
     raw = path.read_bytes()
     assert raw.count(b"\nFrom ") == 0, "no body line may look like a record separator"
-    assert b"\n>From the desk of Devin\n" in raw
+    eol = os.linesep.encode("ascii")
+    assert eol + b">From the desk of Devin" + eol in raw
     (back,) = records(path)
     got = text_of(back)
     # What the stdlib implements is mboxo, not mboxrd: a line that was
