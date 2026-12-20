@@ -592,6 +592,16 @@ def test_a_multipart_tag_on_a_byte_attachment_preserves_the_file(tag: str) -> No
     assert b"mail.bin" in built.as_bytes(policy=POLICY)
 
 
+@pytest.mark.parametrize("tag", ["message/rfc822", "Message/Delivery-Status", "message/global"])
+def test_a_message_tag_on_a_byte_attachment_round_trips(tag: str) -> None:
+    payload = b"Subject: attached\r\n\r\noriginal bytes\xff\r\n"
+    attachment = FakeAttachment(AttachMethod.BY_VALUE, data=payload, mime_tag=tag, long_filename="mail.eml")
+    built = build_with([attachment])
+    (part,) = list(reparse(built.as_bytes(policy=POLICY)).iter_attachments())
+    assert part.get_filename() == "mail.eml"
+    assert part.get_payload(decode=True) == payload
+
+
 def test_an_inline_image_the_html_references_becomes_a_related_part() -> None:
     png = b"\x89PNG\r\n\x1a\nnot really"
     built = build_with(
