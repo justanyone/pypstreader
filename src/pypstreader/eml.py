@@ -461,6 +461,11 @@ def _mime_type(tag: str | None) -> tuple[str, str]:
     maintype, subtype = media.split("/")
     if not _MIME_TOKEN.match(maintype) or not _MIME_TOKEN.match(subtype):
         return _FALLBACK_TYPE
+    # A by-value attachment holds opaque bytes, not a list of MIME parts.
+    # The email package treats multipart and message payloads as nested parts
+    # during serialization or parsing. Embedded messages use _add_embedded.
+    if maintype.lower() in {"multipart", "message"}:
+        return _FALLBACK_TYPE
     return maintype.lower(), subtype.lower()
 
 
