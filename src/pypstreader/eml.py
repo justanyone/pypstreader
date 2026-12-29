@@ -625,7 +625,8 @@ def _own_parts(part: EmailMessage) -> Iterator[EmailMessage]:
     yield part
     if part.get_content_maintype() == "multipart":
         for sub in part.get_payload():
-            yield from _own_parts(sub)
+            if isinstance(sub, EmailMessage):
+                yield from _own_parts(sub)
 
 
 def _clean_subpart_headers(msg: EmailMessage) -> None:
@@ -637,7 +638,7 @@ def _clean_subpart_headers(msg: EmailMessage) -> None:
     ENCAPSULATED message is that message's own and is left alone.
     """
     for part in _own_parts(msg):
-        if part is not msg:
+        if part is not msg and isinstance(part, EmailMessage):
             del part["MIME-Version"]
 
 
@@ -646,7 +647,7 @@ def _set_boundaries(msg: EmailMessage, tag: str) -> None:
     parts = [part for part in _own_parts(msg) if part.get_content_maintype() == "multipart"]
     for index in reversed(range(len(parts))):  # children before their parent
         part = parts[index]
-        payload = b"".join(sub.as_bytes(policy=POLICY) for sub in part.get_payload())
+        payload = b"".join(sub.as_bytes(policy=POLICY) for sub in part.get_payload() if isinstance(sub, EmailMessage))
         base = f"----=_pypstreader.{tag}.{index}"
         boundary, bump = base, 0
         while boundary.encode("ascii") in payload:
